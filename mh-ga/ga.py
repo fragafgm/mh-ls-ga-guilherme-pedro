@@ -5,6 +5,7 @@ import time
 from solucao import verificar
 from construcao import construcao
 from path_relinking import path_relinking
+from busca_local import busca_local
 from operadores import torneio, cruzamento_uniforme, mutacao
 
 
@@ -24,7 +25,8 @@ def expande(ind, d):
     return s
 
 
-def ga(d, semente, tempo, alfa, tam_pop, n_elite, pc, pm, amostra, cruzamento="pr"):
+def ga(d, semente, tempo, alfa, tam_pop, n_elite, pc, pm, amostra, cruzamento="pr", bl=False):
+    # bl=True: AG memético, aplica a busca local (VND do ILS) ao melhor filho de cada geração
     rng = random.Random(semente)
     inicio = time.time()
     fim = inicio + tempo
@@ -60,6 +62,16 @@ def ga(d, semente, tempo, alfa, tam_pop, n_elite, pc, pm, amostra, cruzamento="p
             filhos.append(filho)
             if filho["custo"] < melhor["custo"]:
                 melhor = filho
+                t_melhor = time.time() - inicio
+
+        # busca local no melhor filho da geração
+        if bl and filhos and time.time() < fim:
+            k = min(range(len(filhos)), key=lambda f: filhos[f]["custo"])
+            s = expande(filhos[k], d)
+            busca_local(s, d, rng, fim)
+            filhos[k] = compacta(s)
+            if filhos[k]["custo"] < melhor["custo"]:
+                melhor = filhos[k]
                 t_melhor = time.time() - inicio
 
         # atualização: elitismo + torneio sobre pais e filhos (um por cromossomo)

@@ -4,6 +4,7 @@ Uso:
     python3 main_ils.py instancias/I_50.txt                 # 10 rodadas, |J| segundos cada
     python3 main_ils.py instancias/I_50.txt instancias/I_100.txt
     python3 main_ils.py toy.txt --tempo 2 --rodadas 3       # teste rápido
+    python3 main_ils.py instancias/I_500.txt --sa --saida resultados_sa   # ILS + SA
 """
 import argparse
 import os
@@ -21,6 +22,9 @@ ap.add_argument("--alfa", type=float, default=0.2)
 ap.add_argument("--forca", type=int, default=3, help="fecha de 1 a FORCA facilidades")
 ap.add_argument("--elite", type=int, default=5, help="tamanho da elite do Path Relinking")
 ap.add_argument("--freq-pr", type=int, default=10, help="Path Relinking a cada FREQ_PR iterações")
+ap.add_argument("--sa", action="store_true", help="critério de aceitação do Simulated Annealing")
+ap.add_argument("--t0", type=float, default=0.0015, help="SA: T0 = T0 x custo do 1º ótimo local")
+ap.add_argument("--tf", type=float, default=0.01, help="SA: Tf = TF x T0")
 ap.add_argument("--saida", default="resultados")
 a = ap.parse_args()
 os.makedirs(a.saida, exist_ok=True)
@@ -36,7 +40,8 @@ for caminho in a.instancias:
     tempo = a.tempo if a.tempo else d["J"]
     ini, fin, tms = [], [], []
     for semente in range(a.rodadas):
-        c0, c1, tm, it = ils(d, semente, tempo, a.alfa, a.forca, a.elite, a.freq_pr)
+        c0, c1, tm, it = ils(d, semente, tempo, a.alfa, a.forca, a.elite, a.freq_pr,
+                             a.sa, a.t0, a.tf)
         ini.append(c0)
         fin.append(c1)
         tms.append(tm)

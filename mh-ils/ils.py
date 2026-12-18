@@ -1,4 +1,5 @@
 #ILS (Iterated Local Search) com Path Relinking: laço principal.
+import math
 import random
 import time
 
@@ -24,14 +25,18 @@ def atualizar_elite(elite, s, tam_elite):
         elite.append(copia(s))
 
 
-def ils(d, semente, tempo, alfa, forca, tam_elite, freq_pr):
+def ils(d, semente, tempo, alfa, forca, tam_elite, freq_pr, sa=False, t0=0.0015, tf=0.01):
+    # sa=True: critério de aceitação do Simulated Annealing (aceita piora com prob. exp(-delta/T))
     rng = random.Random(semente)
     inicio = time.time()
     fim = inicio + tempo
     s = construcao(d, rng, alfa)
     custo_ini = s["custo"]
     busca_local(s, d, rng, fim)
+    melhor = copia(s)
     elite = [copia(s)]
+    T0 = t0 * s["custo"]                      # temperatura inicial: fração do custo do 1º ótimo local
+    Tf = tf * T0                              # temperatura final
     t_melhor = time.time() - inicio
     it = 0
     while time.time() < fim:
@@ -50,9 +55,17 @@ def ils(d, semente, tempo, alfa, forca, tam_elite, freq_pr):
                 if s3["custo"] < s2["custo"]:
                     s2 = s3
 
-        if s2["custo"] < s["custo"]:              # critério de aceitação
+        delta = s2["custo"] - s["custo"]         # critério de aceitação
+        if delta < 0:
             s = s2
+        elif sa and delta > 0:
+            # resfriamento geométrico ao longo do tempo: T vai de T0 a Tf
+            T = T0 * (Tf / T0) ** ((time.time() - inicio) / tempo)
+            if rng.random() < math.exp(-delta / T):
+                s = s2
+        if s["custo"] < melhor["custo"]:
+            melhor = copia(s)
             t_melhor = time.time() - inicio
-    erros = verificar(s, d)
+    erros = verificar(melhor, d)
     assert not erros, erros[:5]
-    return custo_ini, s["custo"], t_melhor, it
+    return custo_ini, melhor["custo"], t_melhor, it

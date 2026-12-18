@@ -5,6 +5,7 @@ Uso:
     python3 main_ga.py instancias/I_50.txt instancias/I_100.txt
     python3 main_ga.py toy.txt --tempo 2 --rodadas 3       # teste rápido
     python3 main_ga.py instancias/I_50.txt --cruzamento uniforme --saida resultados_sem_pr
+    python3 main_ga.py instancias/I_500.txt --bl --saida resultados_bl   # AG + busca local
 """
 import argparse
 import os
@@ -26,6 +27,7 @@ ap.add_argument("--mut", type=float, default=1.0, help="genes mutados por filho,
 ap.add_argument("--amostra", type=int, default=5, help="movimentos avaliados por passo do Path Relinking")
 ap.add_argument("--cruzamento", choices=["pr", "uniforme"], default="pr",
                 help="pr = Path Relinking (principal); uniforme = variante sem PR")
+ap.add_argument("--bl", action="store_true", help="busca local (VND) no melhor filho de cada geração")
 ap.add_argument("--saida", default="resultados")
 a = ap.parse_args()
 os.makedirs(a.saida, exist_ok=True)
@@ -43,7 +45,7 @@ for caminho in a.instancias:
     ini, fin, tms = [], [], []
     for semente in range(a.rodadas):
         c0, c1, tm, ger = ga(d, semente, tempo, a.alfa, a.pop, a.elite, a.pc, pm, a.amostra,
-                             a.cruzamento)
+                             a.cruzamento, a.bl)
         ini.append(c0)
         fin.append(c1)
         tms.append(tm)
